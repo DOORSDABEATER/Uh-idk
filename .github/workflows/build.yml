@@ -1,0 +1,36 @@
+
+name: Build Everfrost
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build Everfrost
+        run: mvn -B clean package -DskipTests
+        working-directory: plugin
+
+      - name: Upload Everfrost JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Everfrost-Stage2
+          path: plugin/target/*.jar
+          if-no-files-found: error
+          

@@ -17,20 +17,34 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      - name: Extract Everfrost Source
+        run: |
+          mkdir -p source
+          unzip -q Everfrost-Stage2-source.zip -d source
+
+      - name: Locate Maven Project
+        id: project
+        run: |
+          POM=$(find source -name pom.xml -print -quit)
+          if [ -z "$POM" ]; then
+            echo "ERROR: No pom.xml found in source ZIP"
+            exit 1
+          fi
+          echo "pom=$POM" >> "$GITHUB_OUTPUT"
+          echo "Found Maven project: $POM"
 
       - name: Build Everfrost
-        run: mvn -B clean package -DskipTests
-        working-directory: plugin
+        run: mvn -B -f "${{ steps.project.outputs.pom }}" clean package -DskipTests
 
       - name: Upload Everfrost JAR
         uses: actions/upload-artifact@v4
         with:
           name: Everfrost-Stage2
-          path: plugin/target/*.jar
+          path: source/**/target/*.jar
           if-no-files-found: error
           
